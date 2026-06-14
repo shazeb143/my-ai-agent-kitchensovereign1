@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FitCoach AI — Your Personal Fitness Coach</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --green:#1D9E75;--green-light:#E1F5EE;--green-dark:#0F6E56;
+    --bg:#F7F8F6;--card:#fff;--border:#E5E7E3;
+    --text:#1a1a1a;--muted:#6b7280;--radius:12px;
+  }
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+  /* GATE SCREEN */
+  #gate{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:2rem;text-align:center}
+  .brand-logo{width:64px;height:64px;background:var(--green);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 1.5rem;font-size:28px}
+  #gate h1{font-size:26px;font-weight:700;margin-bottom:.5rem}
+  #gate p{color:var(--muted);margin-bottom:2rem;font-size:15px;max-width:340px}
+  .gate-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:2rem;width:100%;max-width:400px}
+  .gate-card label{display:block;font-size:13px;font-weight:500;margin-bottom:6px;color:var(--muted)}
+  .gate-card input{width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:8px;font-size:15px;margin-bottom:1rem;outline:none;background:#fafafa}
+  .gate-card input:focus{border-color:var(--green);background:#fff}
+  .gate-btn{width:100%;padding:13px;background:var(--green);color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer}
+  .gate-btn:hover{background:var(--green-dark)}
+  .gate-err{font-size:13px;color:#dc2626;margin-top:.75rem;display:none}
+  .price-badge{display:inline-block;background:var(--green-light);color:var(--green-dark);font-size:13px;font-weight:600;padding:4px 14px;border-radius:20px;margin-bottom:1.5rem}
+
+  /* APP */
+  #app{display:none;max-width:680px;margin:0 auto;padding:1.5rem 1rem 4rem}
+  .app-header{display:flex;align-items:center;gap:12px;margin-bottom:2rem;padding-bottom:1rem;border-bottom:1px solid var(--border)}
+  .app-logo{width:40px;height:40px;background:var(--green);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+  .app-header h1{font-size:18px;font-weight:700}
+  .app-header p{font-size:13px;color:var(--muted)}
+  .welcome-banner{background:var(--green-light);border:1px solid #9FE1CB;border-radius:var(--radius);padding:1rem 1.25rem;margin-bottom:1.5rem;font-size:14px;color:var(--green-dark)}
+  .welcome-banner strong{font-weight:600}
+
+  /* TABS */
+  .tabs{display:flex;gap:6px;margin-bottom:1.5rem;overflow-x:auto;padding-bottom:2px}
+  .tab{flex-shrink:0;padding:8px 16px;border-radius:20px;border:1px solid var(--border);background:var(--card);font-size:13px;font-weight:500;cursor:pointer;color:var(--muted);transition:all .15s}
+  .tab.active{background:var(--green);color:#fff;border-color:var(--green)}
+
+  /* FORM */
+  .section-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;margin-bottom:1rem}
+  .section-card h3{font-size:15px;font-weight:600;margin-bottom:1rem;display:flex;align-items:center;gap:8px}
+  .section-card h3 span{font-size:18px}
+  .field-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field label{font-size:12px;font-weight:500;color:var(--muted)}
+  select,input[type=text]{padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:#fafafa;color:var(--text);width:100%;outline:none}
+  select:focus,input[type=text]:focus{border-color:var(--green);background:#fff}
+  .chip-wrap{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .chip{font-size:12px;padding:5px 13px;border:1px solid var(--border);border-radius:20px;cursor:pointer;color:var(--muted);background:var(--card);transition:all .15s;user-select:none}
+  .chip.sel{background:var(--green-light);border-color:var(--green);color:var(--green-dark);font-weight:500}
+  .field-label{font-size:12px;font-weight:500;color:var(--muted);margin-bottom:6px}
+  .gen-btn{width:100%;padding:13px;background:var(--green);color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:background .15s}
+  .gen-btn:hover{background:var(--green-dark)}
+  .gen-btn:disabled{opacity:.55;cursor:default}
+
+  /* RESULT */
+  .result-box{background:#f0faf6;border:1px solid #9FE1CB;border-radius:var(--radius);padding:1.25rem;margin-top:1rem;font-size:14px;line-height:1.75;color:#0F6E56;white-space:pre-wrap;display:none}
+  .result-actions{display:flex;gap:8px;margin-top:.75rem}
+  .action-btn{flex:1;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--card);font-size:13px;font-weight:500;cursor:pointer;color:var(--text)}
+  .action-btn:hover{background:var(--bg)}
+  .spinner{width:18px;height:18px;border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* PANEL hidden/show */
+  .panel{display:none}.panel.active{display:block}
+
+  @media(max-width:480px){.field-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- ACCESS GATE -->
+<div id="gate">
+  <div class="brand-logo">💪</div>
+  <h1>FitCoach AI</h1>
+  <p>Your personal AI fitness coach. Enter your access code to get your plan.</p>
+  <div class="price-badge">One-time purchase — lifetime access</div>
+  <div class="gate-card">
+    <label>Your Instagram username</label>
+    <input type="text" id="g-user" placeholder="@yourusername">
+    <label>Access code</label>
+    <input type="text" id="g-code" placeholder="e.g. FIT-A3X9" style="letter-spacing:.1em;font-weight:600">
+    <button class="gate-btn" onclick="unlockAccess()">Unlock my plan →</button>
+    <div class="gate-err" id="g-err">❌ Invalid code. Check your DM from us.</div>
+    <p style="font-size:12px;color:var(--muted);margin-top:1rem">Paid? Haven't received your code? DM us on Instagram.</p>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <div class="app-header">
+    <div class="app-logo">💪</div>
+    <div>
+      <h1>FitCoach AI</h1>
+      <p id="welcome-name" style="font-size:13px;color:var(--muted)">Welcome back!</p>
+    </div>
+  </div>
+
+  <div class="welcome-banner">
+    🎉 <strong>Access unlocked!</strong> Fill in your details below and generate your personalized plan — workout, meals, and a week-by-week action roadmap.
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('workout')">🏋️ Workout plan</button>
+    <button class="tab" onclick="switchTab('meal')">🥗 Meal plan</button>
+    <button class="tab" onclick="switchTab('action')">🎯 Action plan</button>
+  </div>
+
+  <!-- WORKOUT -->
+  <div class="panel active" id="tab-workout">
+    <div class="section-card">
+      <h3><span>🏋️</span> Your workout plan</h3>
+      <div class="field-grid">
+        <div class="field"><label>Goal</label>
+          <select id="w-goal"><option>Lose fat</option><option>Build muscle</option><option>Improve endurance</option><option>General fitness</option></select></div>
+        <div class="field"><label>Experience</label>
+          <select id="w-level"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></div>
+        <div class="field"><label>Days per week</label>
+          <select id="w-days"><option>3 days</option><option>4 days</option><option>5 days</option><option>6 days</option></select></div>
+        <div class="field"><label>Session length</label>
+          <select id="w-time"><option>30 min</option><option>45 min</option><option>60 min</option><option>90 min</option></select></div>
+      </div>
+      <div class="field-label">Equipment</div>
+      <div class="chip-wrap" id="w-equip">
+        <span class="chip sel" onclick="toggleChip(this)">No equipment</span>
+        <span class="chip" onclick="toggleChip(this)">Dumbbells</span>
+        <span class="chip" onclick="toggleChip(this)">Barbells</span>
+        <span class="chip" onclick="toggleChip(this)">Resistance bands</span>
+        <span class="chip" onclick="toggleChip(this)">Full gym</span>
+      </div>
+      <div class="field-label">Focus areas</div>
+      <div class="chip-wrap" id="w-focus">
+        <span class="chip" onclick="toggleChip(this)">Upper body</span>
+        <span class="chip" onclick="toggleChip(this)">Lower body</span>
+        <span class="chip" onclick="toggleChip(this)">Core</span>
+        <span class="chip sel" onclick="toggleChip(this)">Full body</span>
+        <span class="chip" onclick="toggleChip(this)">Cardio</span>
+      </div>
+      <button class="gen-btn" id="w-btn" onclick="generate('workout')">✨ Generate my workout plan</button>
+    </div>
+    <div class="result-box" id="w-result"></div>
+    <div class="result-actions" id="w-actions" style="display:none">
+      <button class="action-btn" onclick="copyResult('w-result')">📋 Copy plan</button>
+      <button class="action-btn" onclick="generate('workout')">🔄 Regenerate</button>
+    </div>
+  </div>
+
+  <!-- MEAL -->
+  <div class="panel" id="tab-meal">
+    <div class="section-card">
+      <h3><span>🥗</span> Your meal plan</h3>
+      <div class="field-grid">
+        <div class="field"><label>Goal</label>
+          <select id="m-goal"><option>Fat loss</option><option>Muscle gain</option><option>Maintenance</option><option>Clean eating</option></select></div>
+        <div class="field"><label>Calorie target</label>
+          <select id="m-cal"><option>1400–1600 kcal</option><option>1600–1800 kcal</option><option>1800–2000 kcal</option><option>2000–2200 kcal</option><option>2200–2500 kcal</option><option>2500+ kcal</option></select></div>
+      </div>
+      <div class="field-label">Diet preference</div>
+      <div class="chip-wrap" id="m-diet">
+        <span class="chip sel" onclick="toggleChip(this)">No restriction</span>
+        <span class="chip" onclick="toggleChip(this)">Vegetarian</span>
+        <span class="chip" onclick="toggleChip(this)">Vegan</span>
+        <span class="chip" onclick="toggleChip(this)">High protein</span>
+        <span class="chip" onclick="toggleChip(this)">Low carb</span>
+        <span class="chip" onclick="toggleChip(this)">Gluten-free</span>
+      </div>
+      <div class="field-label">Meals per day</div>
+      <div class="chip-wrap" id="m-meals">
+        <span class="chip" onclick="toggleChip(this)">2 meals</span>
+        <span class="chip sel" onclick="toggleChip(this)">3 meals</span>
+        <span class="chip" onclick="toggleChip(this)">4–5 meals</span>
+        <span class="chip" onclick="toggleChip(this)">Intermittent fasting</span>
+      </div>
+      <div class="field-label">Avoid</div>
+      <div class="chip-wrap" id="m-avoid">
+        <span class="chip" onclick="toggleChip(this)">Dairy</span>
+        <span class="chip" onclick="toggleChip(this)">Nuts</span>
+        <span class="chip" onclick="toggleChip(this)">Eggs</span>
+        <span class="chip" onclick="toggleChip(this)">Soy</span>
+        <span class="chip" onclick="toggleChip(this)">Seafood</span>
+      </div>
+      <button class="gen-btn" id="m-btn" onclick="generate('meal')">✨ Generate my meal plan</button>
+    </div>
+    <div class="result-box" id="m-result"></div>
+    <div class="result-actions" id="m-actions" style="display:none">
+      <button class="action-btn" onclick="copyResult('m-result')">📋 Copy plan</button>
+      <button class="action-btn" onclick="generate('meal')">🔄 Regenerate</button>
+    </div>
+  </div>
+
+  <!-- ACTION -->
+  <div class="panel" id="tab-action">
+    <div class="section-card">
+      <h3><span>🎯</span> Your action plan</h3>
+      <div class="field-grid">
+        <div class="field"><label>Main challenge</label>
+          <select id="a-challenge"><option>Staying consistent</option><option>Lack of motivation</option><option>No time</option><option>Eating unhealthy</option><option>Not seeing results</option><option>Just starting out</option></select></div>
+        <div class="field"><label>Timeframe</label>
+          <select id="a-time"><option>2 weeks</option><option>1 month</option><option>3 months</option><option>6 months</option></select></div>
+      </div>
+      <div class="field-label">What matters most</div>
+      <div class="chip-wrap" id="a-priority">
+        <span class="chip sel" onclick="toggleChip(this)">Energy levels</span>
+        <span class="chip" onclick="toggleChip(this)">Body composition</span>
+        <span class="chip" onclick="toggleChip(this)">Strength</span>
+        <span class="chip" onclick="toggleChip(this)">Mental health</span>
+        <span class="chip" onclick="toggleChip(this)">Performance</span>
+      </div>
+      <div class="field-label">Lifestyle</div>
+      <div class="chip-wrap" id="a-lifestyle">
+        <span class="chip" onclick="toggleChip(this)">Desk job</span>
+        <span class="chip" onclick="toggleChip(this)">Active job</span>
+        <span class="chip" onclick="toggleChip(this)">Busy schedule</span>
+        <span class="chip" onclick="toggleChip(this)">Work from home</span>
+        <span class="chip" onclick="toggleChip(this)">Travel frequently</span>
+      </div>
+      <button class="gen-btn" id="a-btn" onclick="generate('action')">✨ Generate my action plan</button>
+    </div>
+    <div class="result-box" id="a-result"></div>
+    <div class="result-actions" id="a-actions" style="display:none">
+      <button class="action-btn" onclick="copyResult('a-result')">📋 Copy plan</button>
+      <button class="action-btn" onclick="generate('action')">🔄 Regenerate</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── CONFIG ───────────────────────────────────────────────
+// ADD VALID CODES HERE. Format: "CODE": "Instagram username"
+// You generate codes from the admin dashboard and paste them here
+// OR host a simple JSON file and fetch from it.
+const VALID_CODES = {
+  "FIT-DEMO1": "demo_user",
+  "FIT-TEST2": "test_user",
+  // Admin dashboard will give you codes to add here
+};
+// ──────────────────────────────────────────────────────────
+
+function unlockAccess() {
+  const user = document.getElementById('g-user').value.trim().replace('@','');
+  const code = document.getElementById('g-code').value.trim().toUpperCase();
+  const err = document.getElementById('g-err');
+  if (!code) { showErr('Please enter your access code.'); return; }
+  if (VALID_CODES[code]) {
+    err.style.display = 'none';
+    document.getElementById('gate').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    document.getElementById('welcome-name').textContent = 'Welcome, @' + (user || VALID_CODES[code]) + '!';
+    sessionStorage.setItem('fc_unlocked', code);
+  } else {
+    showErr('Invalid code. Check your DM from us or contact support.');
+  }
+}
+
+function showErr(msg) {
+  const el = document.getElementById('g-err');
+  el.textContent = '❌ ' + msg;
+  el.style.display = 'block';
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['workout','meal','action'][i] === name));
+  document.querySelectorAll('.panel').forEach((p,i) => p.classList.toggle('active', ['tab-workout','tab-meal','tab-action'][i] === 'tab-'+name));
+}
+
+function toggleChip(el) { el.classList.toggle('sel'); }
+
+function chips(id) {
+  return [...document.querySelectorAll(`#${id} .chip.sel`)].map(c => c.textContent).join(', ') || 'none';
+}
+function v(id) { return document.getElementById(id).value; }
+
+async function generate(type) {
+  const k = type[0];
+  const btn = document.getElementById(k+'-btn');
+  const res = document.getElementById(k+'-result');
+  const acts = document.getElementById(k+'-actions');
+  let prompt = '';
+
+  if (type === 'workout') {
+    prompt = `You are an expert fitness coach creating a personalized workout plan. Be specific, practical, and motivating.
+
+Client profile:
+- Goal: ${v('w-goal')}
+- Level: ${v('w-level')}
+- Days/week: ${v('w-days')}
+- Session length: ${v('w-time')}
+- Equipment: ${chips('w-equip')}
+- Focus: ${chips('w-focus')}
+
+Create a complete weekly workout plan. Format:
+• Short motivating intro (1-2 lines)
+• Day-by-day breakdown (e.g. Day 1: Upper Body Push)
+• Each day: exercise name, sets × reps, rest time
+• Warm-up note and cool-down tip
+• One key coaching tip at the end
+
+Be specific with exercise names. Keep it Instagram-worthy and actionable.`;
+  } else if (type === 'meal') {
+    prompt = `You are a certified nutritionist creating a personalized daily meal plan. Be realistic and delicious.
+
+Client profile:
+- Goal: ${v('m-goal')}
+- Calories: ${v('m-cal')}
+- Diet: ${chips('m-diet')}
+- Meals/day: ${chips('m-meals')}
+- Avoid: ${chips('m-avoid')}
+
+Create a full day meal plan. Format:
+• Short motivating intro (1 line)
+• Each meal: name, foods with portions, protein/carbs/fat estimate
+• Simple prep tip for each meal
+• Daily totals summary (protein, carbs, fat, calories)
+• One nutrition coaching tip
+
+Make it realistic for an Indian lifestyle if applicable.`;
+  } else {
+    prompt = `You are a world-class wellness coach creating a personalized transformation action plan.
+
+Client profile:
+- Main challenge: ${v('a-challenge')}
+- Timeframe: ${v('a-time')}
+- Priorities: ${chips('a-priority')}
+- Lifestyle: ${chips('a-lifestyle')}
+
+Create an actionable week-by-week plan. Format:
+• Short powerful opening (1-2 lines)
+• Daily non-negotiables (3-4 habits)
+• Week-by-week milestones for the timeframe
+• One mindset principle
+• One sentence motivational close
+
+Make it feel personal, achievable, and transformation-focused.`;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Generating your plan...';
+  res.style.display = 'block';
+  res.textContent = '⏳ Building your personalized plan...';
+  acts.style.display = 'none';
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await response.json();
+    const text = data.content?.map(b => b.text || '').join('\n') || 'Could not generate. Please try again.';
+    res.textContent = text;
+    acts.style.display = 'flex';
+  } catch(e) {
+    res.textContent = '⚠️ Something went wrong. Please try again.';
+  }
+
+  btn.disabled = false;
+  const labels = { workout: '✨ Generate my workout plan', meal: '✨ Generate my meal plan', action: '✨ Generate my action plan' };
+  btn.innerHTML = labels[type];
+}
+
+function copyResult(id) {
+  const text = document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text).then(() => alert('Copied to clipboard! 📋'));
+}
+
+// Check if already unlocked in session
+if (sessionStorage.getItem('fc_unlocked')) {
+  const code = sessionStorage.getItem('fc_unlocked');
+  document.getElementById('gate').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+}
+</script>
+</body>
+</html>
